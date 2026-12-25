@@ -1,0 +1,189 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core helper primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailHash(id) {
+      return id is string && id.size() == 64 && id.matches('^[a-f0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'it.is.meet3@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validation blueprint: FeedbackEntry
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['sessionId', 'source', 'closingSentiment', 'createdAt']) &&
+        data.keys().hasOnly([
+          'sessionId',
+          'source',
+          'closingSentiment',
+          'sentimentReason',
+          'exerciseFrequency',
+          'listensToMusic',
+          'manualSongChanges',
+          'currentSatisfaction',
+          'musicPlatform',
+          'ownsWearable',
+          'wearableBrand',
+          'usefulnessRating',
+          'wouldUseInWorkouts',
+          'objections',
+          'suggestions',
+          'referrer',
+          'createdAt'
+        ]) &&
+        data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 64 &&
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.source is string && data.source in ['closing_auto', 'closing_manual', 'direct_cta'] &&
+        data.closingSentiment is string && data.closingSentiment in ['love', 'maybe', 'not_for_me'] &&
+        isOptionalString(data, 'sentimentReason', 1000) &&
+        isOptionalString(data, 'exerciseFrequency', 64) &&
+        isOptionalString(data, 'listensToMusic', 64) &&
+        isOptionalString(data, 'manualSongChanges', 64) &&
+        isOptionalString(data, 'currentSatisfaction', 64) &&
+        isOptionalString(data, 'musicPlatform', 64) &&
+        isOptionalString(data, 'ownsWearable', 32) &&
+        isOptionalString(data, 'wearableBrand', 64) &&
+        isOptionalString(data, 'usefulnessRating', 64) &&
+        isOptionalString(data, 'wouldUseInWorkouts', 64) &&
+        isOptionalString(data, 'objections', 1000) &&
+        isOptionalString(data, 'suggestions', 1000) &&
+        isOptionalString(data, 'referrer', 160) &&
+        data.createdAt == request.time;
+    }
+
+    // Validation blueprint: WaitlistEntry
+    function isValidWaitlist(data) {
+      return data.keys().hasAll(['email', 'musicPlatform', 'betaTesterInterest', 'contactConsent', 'createdAt']) &&
+        data.keys().hasOnly([
+          'email',
+          'musicPlatform',
+          'wearableBrand',
+          'betaTesterInterest',
+          'contactConsent',
+          'referrer',
+          'createdAt'
+        ]) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        data.musicPlatform is string && data.musicPlatform.size() > 0 && data.musicPlatform.size() <= 64 &&
+        isOptionalString(data, 'wearableBrand', 64) &&
+        data.betaTesterInterest is bool &&
+        data.contactConsent is bool && data.contactConsent == true &&
+        isOptionalString(data, 'referrer', 160) &&
+        data.createdAt == request.time;
+    }
+
+    // Validation blueprint: RemovalRequest
+    function isValidRemovalRequest(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'note', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        isOptionalString(data, 'note', 500) &&
+        data.createdAt == request.time;
+    }
+
+    // Validation blueprint: AnalyticsEvent
+    function isValidAnalyticsEvent(data) {
+      return data.keys().hasAll(['sessionId', 'eventType', 'createdAt']) &&
+        data.keys().hasOnly([
+          'sessionId',
+          'eventType',
+          'referrer',
+          'zone',
+          'detail',
+          'engagementSeconds',
+          'createdAt'
+        ]) &&
+        data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 64 &&
+        data.sessionId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.eventType is string && data.eventType in [
+          'page_view',
+          'demo_start',
+          'manual_interaction',
+          'auto_sim_start',
+          'auto_sim_complete',
+          'audio_play_start',
+          'track_transition_success',
+          'audio_playback_error',
+          'closing_view',
+          'wearable_sim_connect',
+          'session_heartbeat'
+        ] &&
+        isOptionalString(data, 'referrer', 160) &&
+        isOptionalString(data, 'zone', 32) &&
+        isOptionalString(data, 'detail', 160) &&
+        (!('engagementSeconds' in data) || (data.engagementSeconds is number && data.engagementSeconds >= 0 && data.engagementSeconds <= 86400)) &&
+        data.createdAt == request.time;
+    }
+
+    // Public anonymous feedback create; founder-admin only read/list/delete
+    match /feedback/{feedbackId} {
+      allow create: if isValidId(feedbackId) && isValidFeedback(incoming());
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+
+    // Waitlist create-only keyed by SHA-256 email hash to prevent duplicates without leaking emails
+    match /waitlist/{emailHash} {
+      allow create: if isValidEmailHash(emailHash) && isValidWaitlist(incoming()) && !exists(/databases/$(database)/documents/waitlist/$(emailHash));
+      allow get: if isValidEmailHash(emailHash) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidEmailHash(emailHash) && isAdmin();
+    }
+
+    // Waitlist removal privacy requests; public create-only, founder-admin only read/list/delete
+    match /removalRequests/{requestId} {
+      allow create: if isValidId(requestId) && isValidRemovalRequest(incoming());
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // Anonymous validation events (no PII); founder-admin only read/list/delete
+    match /analyticsEvents/{eventId} {
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(incoming());
+      allow get: if isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isAdmin();
+    }
+
+    // Admin role records — owner may read own role doc, no client writes permitted
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

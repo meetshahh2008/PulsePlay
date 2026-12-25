@@ -1,0 +1,6 @@
+{
+  "name": "PulsePlay",
+  "description": "Interactive concept demo exploring music that automatically adapts to simulated heart rate with real audio playback and market validation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

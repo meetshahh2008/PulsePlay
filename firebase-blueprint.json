@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "FeedbackEntry": {
+      "title": "FeedbackEntry",
+      "description": "Anonymous market validation feedback submitted from the closing experience or feedback drawer.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["closing_auto", "closing_manual", "direct_cta"]
+        },
+        "closingSentiment": {
+          "type": "string",
+          "enum": ["love", "maybe", "not_for_me"]
+        },
+        "sentimentReason": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "exerciseFrequency": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "listensToMusic": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "manualSongChanges": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "currentSatisfaction": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "musicPlatform": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownsWearable": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wearableBrand": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "usefulnessRating": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "wouldUseInWorkouts": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "objections": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "suggestions": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "source", "closingSentiment", "createdAt"]
+    },
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Optional beta waitlist registration keyed by SHA-256 hash of normalized lowercase email for duplicate prevention.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "musicPlatform": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "wearableBrand": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "betaTesterInterest": {
+          "type": "boolean"
+        },
+        "contactConsent": {
+          "type": "boolean"
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "musicPlatform", "betaTesterInterest", "contactConsent", "createdAt"]
+    },
+    "RemovalRequest": {
+      "title": "RemovalRequest",
+      "description": "Privacy request asking the founder to remove an email address from the beta waitlist.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "AnalyticsEvent": {
+      "title": "AnalyticsEvent",
+      "description": "Privacy-conscious anonymous usage event without PII or biometric data.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "eventType": {
+          "type": "string",
+          "enum": [
+            "page_view",
+            "demo_start",
+            "manual_interaction",
+            "auto_sim_start",
+            "auto_sim_complete",
+            "audio_play_start",
+            "track_transition_success",
+            "audio_playback_error",
+            "closing_view",
+            "wearable_sim_connect",
+            "session_heartbeat"
+          ]
+        },
+        "referrer": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "detail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "engagementSeconds": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["sessionId", "eventType", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Server-managed founder administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["founder_admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/FeedbackEntry" },
+      "description": "Anonymous feedback submissions; public create, founder-admin read/delete."
+    },
+    "/waitlist/{emailHash}": {
+      "schema": { "$ref": "#/entities/WaitlistEntry" },
+      "description": "Optional beta waitlist sign-ups keyed by SHA-256 hash of email for duplicate prevention; public create-only (never overwrites), founder-admin read/delete."
+    },
+    "/removalRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/RemovalRequest" },
+      "description": "Privacy removal requests for the waitlist; public create-only, founder-admin read/delete."
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEvent" },
+      "description": "Anonymous validation telemetry events (no PII); public create-only, founder-admin read/delete."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role documents used for RBAC verification; owner can read own doc, no client writes."
+    }
+  }
+}
