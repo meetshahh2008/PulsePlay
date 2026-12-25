@@ -16,7 +16,7 @@ No Spotify account, smartwatch, Bluetooth permissions, or user registration are 
 | --- | --- |
 | Heart-rate BPM readings | **Simulated** (60–195 BPM manual slider or 55-second scripted workout) |
 | Wearable connectivity | **Simulated** (optional visual animation only; no Bluetooth or biometric data collected) |
-| Audio playback | **Real** (dual-deck HTML5 `audio` through your device's speakers or headphones) |
+| Audio playback | **Real** (dual-deck HTML5 `<audio>` through your device's speakers or headphones) |
 | Adaptive music engine | **Real** (hysteresis, transition cooldowns, and trend-based cooldown detection) |
 | Crossfading & controls | **Real** (equal-power fade, play/pause, seek/progress, volume/mute, retry handling) |
 | Feedback, waitlist & analytics | **Real** (persisted in Firebase Firestore) |
